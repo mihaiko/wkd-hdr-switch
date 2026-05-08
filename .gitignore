@@ -1,0 +1,25 @@
+# Build outputs
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editors
+*.swp
+
+# Local logs / scratch
+*.log
+.scratch/
+*.tmp
+
+# Release artefacts (always built fresh; never commit)
+*.zip
