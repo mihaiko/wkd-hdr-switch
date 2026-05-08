@@ -105,6 +105,10 @@ Run [`cleanup.bat`](cleanup.bat) (double-click) or `.\cleanup.ps1` from PowerShe
 
 `-Force` skips the confirmation prompt: `.\cleanup.ps1 -Force`.
 
+## Support
+
+If this is useful to you, you can support development via [Ko-fi](https://ko-fi.com/V7V4Q4TFW) or [Patreon](https://patreon.com/wkdgg). Optional, never required.
+
 ## Acknowledgments
 
 - [`Codectory/AutoActions`](https://github.com/Codectory/AutoActions) and [`res2k/HDRTray`](https://github.com/res2k/HDRTray) for prior art that proved the DisplayConfig HDR API works on real hardware.
