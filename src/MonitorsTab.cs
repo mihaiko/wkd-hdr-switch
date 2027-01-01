@@ -27,6 +27,7 @@ public sealed class MonitorsTab : UserControl
 
     private List<MonitorInfo> _monitors = new();
     private Dictionary<string, string> _aliases;
+    private IReadOnlyList<string> _storedOrder = Array.Empty<string>();
 
     public MonitorsTab(IReadOnlyDictionary<string, string> initialAliases, IReadOnlyList<string> initialOrder)
     {
@@ -92,11 +93,13 @@ public sealed class MonitorsTab : UserControl
 
     public IReadOnlyDictionary<string, string> CurrentAliases => _aliases;
     public IReadOnlyList<MonitorInfo> CurrentMonitors => _monitors;
-    public IReadOnlyList<string> CurrentOrder => _monitors.Select(m => m.DevicePath).ToList();
+    public IReadOnlyList<string> CurrentOrder =>
+        MonitorMatcher.MergeOrder(_storedOrder, _monitors.Select(m => m.DevicePath).ToList());
 
     public void Refresh(IReadOnlyDictionary<string, string> latestAliases, IReadOnlyList<string> latestOrder)
     {
         _aliases = new Dictionary<string, string>(latestAliases);
+        _storedOrder = latestOrder.ToList();
         _monitors = DisplayHdr.EnumerateMonitors(_aliases, latestOrder).ToList();
         Populate();
     }

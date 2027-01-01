@@ -17,7 +17,8 @@ public sealed record MonitorInfo(
     uint   TargetId,
     bool   SupportsHdr,
     bool   IsHdrEnabled,
-    string DevicePath)
+    string DevicePath,
+    string Serial = "")
 {
     public string DisplayLabel => string.IsNullOrWhiteSpace(Alias) ? FriendlyName : Alias;
 }
@@ -50,7 +51,7 @@ public static class DisplayHdr
     {
         if (!QueryActivePaths(out var paths)) return Array.Empty<MonitorInfo>();
 
-        var result = new List<MonitorInfo>(paths.Length);
+        var found = new List<MonitorInfo>(paths.Length);
         foreach (var path in paths)
         {
             var t = path.targetInfo;
@@ -66,19 +67,29 @@ public static class DisplayHdr
 
             var hdr = QueryHdr(t.adapterId, t.id);
 
-            string alias = "";
-            if (aliases is not null && !string.IsNullOrEmpty(devicePath))
-                aliases.TryGetValue(devicePath, out alias!);
-
-            result.Add(new MonitorInfo(
+            found.Add(new MonitorInfo(
                 FriendlyName : friendly,
-                Alias        : alias ?? "",
+                Alias        : "",
                 AdapterId    : t.adapterId,
                 TargetId     : t.id,
                 SupportsHdr  : hdr.supported,
                 IsHdrEnabled : hdr.enabled,
-                DevicePath   : devicePath));
+                DevicePath   : devicePath,
+                Serial       : MonitorMatcher.ReadSerial(devicePath)));
         }
+        return Arrange(found, aliases, order);
+    }
+
+    // Puts the saved names on the monitors and sorts them in the saved order.
+    public static IReadOnlyList<MonitorInfo> Arrange(
+        IReadOnlyList<MonitorInfo> monitors,
+        IReadOnlyDictionary<string, string>? aliases,
+        IReadOnlyList<string>? order)
+    {
+        var result = monitors.Select(m => m with
+        {
+            Alias = aliases is not null && aliases.TryGetValue(m.DevicePath, out var alias) ? alias : "",
+        }).ToList();
 
         if (order is not null && order.Count > 0)
         {
@@ -220,7 +231,7 @@ public static class DisplayHdr
             id        = id,
         };
 
-    private static void Log(string line)
+    internal static void Log(string line)
     {
         try
         {

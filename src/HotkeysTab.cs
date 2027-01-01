@@ -18,11 +18,16 @@ public sealed class HotkeysTab : UserControl
 
     private readonly List<HotkeyBinding> _bindings;
     private readonly Func<IReadOnlyList<MonitorInfo>> _monitorsProvider;
+    private readonly Func<string, string> _aliasOf;
 
-    public HotkeysTab(IReadOnlyList<HotkeyBinding> initial, Func<IReadOnlyList<MonitorInfo>> monitorsProvider)
+    public HotkeysTab(
+        IReadOnlyList<HotkeyBinding> initial,
+        Func<IReadOnlyList<MonitorInfo>> monitorsProvider,
+        Func<string, string> aliasOf)
     {
         _bindings = initial.Select(b => b.Clone()).ToList();
         _monitorsProvider = monitorsProvider;
+        _aliasOf = aliasOf;
 
         _list.Columns.Add("Name",     180);
         _list.Columns.Add("Shortcut", 140);
@@ -51,13 +56,32 @@ public sealed class HotkeysTab : UserControl
 
     public IReadOnlyList<HotkeyBinding> CurrentBindings => _bindings;
 
+    // Connected monitors plus the ones this hotkey uses that are off right now,
+    // so editing a hotkey doesn't drop them.
+    private IReadOnlyList<MonitorInfo> MonitorsFor(HotkeyBinding b)
+    {
+        var monitors = _monitorsProvider();
+        var off = b.TargetDevicePaths
+            .Concat(b.PresetEntries.Select(e => e.DevicePath))
+            .Distinct()
+            .Where(path => monitors.All(m => m.DevicePath != path))
+            .Select(path => new MonitorInfo(
+                FriendlyName : $"{_aliasOf(path)} (disconnected)".Trim(),
+                Alias        : "",
+                AdapterId    : default,
+                TargetId     : 0,
+                SupportsHdr  : true,
+                IsHdrEnabled : false,
+                DevicePath   : path));
+        return monitors.Concat(off).ToList();
+    }
+
     private void Repopulate()
     {
         _list.Items.Clear();
-        var monitors = _monitorsProvider();
         foreach (var b in _bindings)
         {
-            var (typeText, effectText) = DescribeBinding(b, monitors);
+            var (typeText, effectText) = DescribeBinding(b, MonitorsFor(b));
             var item = new ListViewItem(new[]
             {
                 b.Name,
@@ -103,7 +127,7 @@ public sealed class HotkeysTab : UserControl
     {
         if (_list.SelectedItems.Count == 0) return;
         var existing = (HotkeyBinding)_list.SelectedItems[0].Tag!;
-        using var dlg = new HotkeyEditDialog(existing, _monitorsProvider(), _bindings);
+        using var dlg = new HotkeyEditDialog(existing, MonitorsFor(existing), _bindings);
         if (dlg.ShowDialog(this) == DialogResult.OK)
         {
             int idx = _bindings.FindIndex(b => b.Id == existing.Id);

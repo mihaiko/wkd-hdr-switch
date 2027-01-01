@@ -92,6 +92,9 @@ public static class HotkeyShortcut
         Keys.Oemcomma         => ",",
         Keys.OemPeriod        => ".",
         Keys.OemQuestion      => "/",
+        // Shares its value with Oem102, and ToString() picks a different one of
+        // the two names on .NET 8 and .NET 10. Keep the label from 0.1.0.
+        Keys.OemBackslash     => "OemBackslash",
         _ => key.ToString(),
     };
 

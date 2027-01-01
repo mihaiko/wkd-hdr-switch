@@ -35,7 +35,13 @@ public sealed class TrayContext : ApplicationContext
         _settings = SettingsStore.Load();
 
         _menu = new ContextMenuStrip();
-        _menu.Opening += (_, _) => RebuildMenu();
+        _menu.Opening += (_, e) =>
+        {
+            RebuildMenu();
+            // WinForms cancels opening a menu that was empty before this event,
+            // which made the first left click after every start do nothing.
+            e.Cancel = false;
+        };
 
         _tray = new NotifyIcon
         {
@@ -73,7 +79,13 @@ public sealed class TrayContext : ApplicationContext
 
     private void RefreshMonitors()
     {
-        _monitors = DisplayHdr.EnumerateMonitors(_settings.MonitorAliases, _settings.MonitorOrder).ToList();
+        var found = DisplayHdr.EnumerateMonitors();
+        if (MonitorMatcher.Relink(_settings, found) && !SettingsStore.LoadFailed)
+        {
+            try { SettingsStore.Save(_settings); }
+            catch (Exception ex) { DisplayHdr.Log($"Settings not saved after a monitor change: {ex.Message}"); }
+        }
+        _monitors = DisplayHdr.Arrange(found, _settings.MonitorAliases, _settings.MonitorOrder).ToList();
     }
 
     private void OnTrayClick(object? sender, MouseEventArgs e)

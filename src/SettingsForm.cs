@@ -28,10 +28,13 @@ public sealed class SettingsForm : Form
             MonitorOrder   = new List<string>(current.MonitorOrder),
             MonitorAliases = new Dictionary<string, string>(current.MonitorAliases),
             Hotkeys        = current.Hotkeys.Select(b => b.Clone()).ToList(),
+            KnownMonitors  = current.KnownMonitors
+                .Select(k => new KnownMonitor { DevicePath = k.DevicePath, Serial = k.Serial }).ToList(),
         };
 
         _monitorsTab = new MonitorsTab(Result.MonitorAliases, Result.MonitorOrder) { Dock = DockStyle.Fill };
-        _hotkeysTab  = new HotkeysTab(Result.Hotkeys, () => _monitorsTab.CurrentMonitors)
+        _hotkeysTab  = new HotkeysTab(Result.Hotkeys, () => _monitorsTab.CurrentMonitors,
+                                      path => _monitorsTab.CurrentAliases.GetValueOrDefault(path, ""))
                         { Dock = DockStyle.Fill };
 
         var tabs = new TabControl { Dock = DockStyle.Fill };

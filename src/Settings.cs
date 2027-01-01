@@ -12,6 +12,7 @@ public sealed class AppSettings
     public List<string> MonitorOrder { get; set; } = new();
     public Dictionary<string, string> MonitorAliases { get; set; } = new();
     public List<HotkeyBinding> Hotkeys { get; set; } = new();
+    public List<KnownMonitor> KnownMonitors { get; set; } = new();
 }
 
 [JsonSourceGenerationOptions(
@@ -35,8 +36,13 @@ public static class SettingsStore
     private static string FilePath        => Path.Combine(DataDir, "settings.json");
     private static string FirstRunMarker  => Path.Combine(DataDir, ".first-run-done");
 
+    // True when settings.json exists but couldn't be read. The app then runs on
+    // empty settings, which must not be saved over the file without the user.
+    public static bool LoadFailed { get; private set; }
+
     public static AppSettings Load()
     {
+        LoadFailed = false;
         try
         {
             if (!File.Exists(FilePath)) return new AppSettings();
@@ -46,6 +52,7 @@ public static class SettingsStore
         }
         catch
         {
+            LoadFailed = true;
             return new AppSettings();
         }
     }
@@ -57,6 +64,7 @@ public static class SettingsStore
         var temp = FilePath + ".tmp";
         File.WriteAllText(temp, json);
         File.Move(temp, FilePath, overwrite: true);
+        LoadFailed = false;
     }
 
     public static bool WasEverConfigured() => File.Exists(FirstRunMarker);

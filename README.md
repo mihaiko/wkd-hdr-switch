@@ -23,7 +23,7 @@ A Preset binding sets each included monitor to a specific On or Off state. A `Ga
 ## Features
 
 - **Per-monitor toggle.** Click any monitor in the tray menu to flip its HDR state. The other monitors stay exactly as they were.
-- **Aliases.** Rename monitors (`Dell U2723QE` -> `Main`); aliases are keyed on the device's hardware path so they survive replug.
+- **Aliases.** Rename monitors (`Dell U2723QE` -> `Main`). The app recognises a monitor by its model and serial number, so its name, order and hotkeys stay with it after you move it to another output, update the graphics driver or change the graphics card. The exception is two monitors of the same model that don't report a real serial number: after a change like that you may have to set them up again.
 - **Reorderable monitor list.** Move-up / move-down in the Monitors tab; the order applies in the tray menu, the hotkey target picker, everywhere.
 - **Configurable hotkeys, two kinds.**
   - **Action**: one of On / Off / Toggle, applied to one or more chosen monitors.
@@ -36,8 +36,8 @@ A Preset binding sets each included monitor to a specific On or Off state. A `Ga
 
 Grab a build from [Releases](https://github.com/mihaiko/wkd-hdr-switch/releases) and extract anywhere. Two flavours:
 
-- **`WKD-HDR-Switch-fdd.zip`** (~150 KB compressed). Needs the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) installed on your machine. Most Win11 systems already have it; if not, the runtime installer is ~50 MB and is a one-time per-machine install.
-- **`WKD-HDR-Switch-portable.zip`** (~70 MB compressed). Bundles its own .NET runtime. Runs on a bare Windows 11 install with nothing pre-installed.
+- **`WKD-HDR-Switch-fdd.zip`** (~160 KB compressed). Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) from Microsoft. Windows 11 doesn't come with it. The installer is ~60 MB and you only need it once per PC.
+- **`WKD-HDR-Switch-portable.zip`** (~50 MB compressed). Bundles its own .NET 10 runtime. Runs on a bare Windows 11 install with nothing pre-installed.
 
 Extract the zip and run `WkdHdrSwitch.exe`. The app immediately appears in the system tray (the small blue `HDR` icon).
 
@@ -61,7 +61,7 @@ Changes apply on *Apply*; *Cancel* discards. Settings persist to `%LOCALAPPDATA%
 
 ## Build from source
 
-Requires the .NET 8 SDK (or newer with `net8.0-windows` support). Clone the repo and from the repo root:
+Requires the .NET 10 SDK or newer. Clone the repo and from the repo root:
 
 ### Debug build (development)
 
@@ -69,18 +69,18 @@ Requires the .NET 8 SDK (or newer with `net8.0-windows` support). Clone the repo
 dotnet build src\WkdHdrSwitch.csproj
 ```
 
-Output at `src\bin\Debug\net8.0-windows\WkdHdrSwitch.exe`. The `.dll` and runtime config files need to stay alongside the EXE.
+Output at `src\bin\Debug\net10.0-windows\WkdHdrSwitch.exe`. The `.dll` and runtime config files need to stay alongside the EXE.
 
-### Release, framework-dependent (~280 KB unpacked)
+### Release, framework-dependent (~320 KB unpacked)
 
 ```powershell
 dotnet publish src\WkdHdrSwitch.csproj -c Release -r win-x64 `
   -p:PublishSingleFile=false -p:SelfContained=false -o publish\fdd
 ```
 
-Zip the `publish\fdd` folder for distribution. Targets need the .NET 8 Desktop Runtime.
+Zip the `publish\fdd` folder for distribution. Targets need the .NET 10 Desktop Runtime.
 
-### Release, self-contained (~162 MB unpacked)
+### Release, self-contained (~123 MB unpacked)
 
 ```powershell
 dotnet publish src\WkdHdrSwitch.csproj -c Release -r win-x64 `
@@ -93,7 +93,7 @@ Single-file publishing (`-p:PublishSingleFile=true`) works but trips heuristic A
 
 ## Files and folders the app writes
 
-- `%LOCALAPPDATA%\WkdHdrSwitch\settings.json` - aliases, monitor order, hotkey bindings.
+- `%LOCALAPPDATA%\WkdHdrSwitch\settings.json` - aliases, monitor order, hotkey bindings, and the serial numbers of the monitors it has seen (to recognise them again).
 - `%LOCALAPPDATA%\WkdHdrSwitch\wkdhdrswitch.log` - diagnostic log of every API call, rotated at 1 MB.
 - `%LOCALAPPDATA%\WkdHdrSwitch\.first-run-done` - marker so first-run autostart logic doesn't re-fire on every launch.
 - `%LOCALAPPDATA%\WkdHdrSwitch\fatal.log` - written only if the app hits an unhandled exception.
