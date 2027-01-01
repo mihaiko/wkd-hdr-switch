@@ -1,0 +1,57 @@
+name: Release
+
+# Runs when a version tag like v0.1.1 is pushed: builds both zips, starts both
+# versions once and publishes the release. If a step fails, nothing is published.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Use the .NET 10 SDK, even if the machine has a newer one
+        run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+
+      - name: Build both zips
+        run: ./build-release.ps1
+
+      - name: Start both versions once
+        run: |
+          $errors = "$env:LOCALAPPDATA\WkdHdrSwitch\fatal.log"
+          foreach ($folder in Get-ChildItem publish -Directory) {
+            $app = Start-Process "$($folder.FullName)\WkdHdrSwitch.exe" -PassThru
+            Start-Sleep -Seconds 8
+            if (Test-Path $errors) { Get-Content $errors; throw "$($folder.Name) stopped with an error." }
+            if ($app.HasExited) { throw "$($folder.Name) closed by itself." }
+            $loaded = (Get-Process -Id $app.Id).Modules.ModuleName
+            if ($loaded -notcontains 'System.Windows.Forms.dll') { throw "$($folder.Name) did not get past the .NET start." }
+            Stop-Process -Id $app.Id
+            $app.WaitForExit()
+            Write-Host "$($folder.Name) starts."
+          }
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.Substring(1)
+          $zips = "WKD-HDR-Switch-$version-fdd.zip", "WKD-HDR-Switch-$version-portable.zip"
+          foreach ($zip in $zips) {
+            if (-not (Test-Path $zip)) { throw "The tag is $tag, but there is no $zip. Does the version in the project match the tag?" }
+          }
+          $text = @(Get-Content "release-notes/$version.md") + '' + '## Verifying' + '' + @(Get-Content publish/checksums.txt)
+          $text | Set-Content notes.md
+          gh release create $tag $zips --verify-tag --title "WKD HDR Switch $tag" --notes-file notes.md
